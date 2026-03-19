@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   TextField,
@@ -18,7 +18,8 @@ import {
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { useForm, Controller } from 'react-hook-form';
-import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
+import { useNavigate } from 'react-router-dom';
+import { useAppDispatch } from '../../hooks/useRedux';
 import { loginThunk, signupThunk, clearError } from '../../store/authSlice';
 import type { UserRole } from '../../types';
 
@@ -35,8 +36,10 @@ interface FormValues {
 
 const AuthForm: React.FC<AuthFormProps> = ({ mode, onToggleMode }) => {
   const dispatch = useAppDispatch();
-  const { isLoading, error } = useAppSelector((state) => state.auth);
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const {
     control,
@@ -46,26 +49,48 @@ const AuthForm: React.FC<AuthFormProps> = ({ mode, onToggleMode }) => {
     defaultValues: { email: '', password: '', role: 'Viewer' },
   });
 
-  const onSubmit = useCallback(
-    async (values: FormValues) => {
-      dispatch(clearError());
-      if (mode === 'login') {
-        await dispatch(loginThunk({ email: values.email, password: values.password }));
-      } else {
-        await dispatch(signupThunk({ email: values.email, password: values.password, role: values.role }));
-      }
-    },
-    [dispatch, mode],
-  );
+  const onSubmit = (values: FormValues) => {
+    setApiError(null);
+    setIsSubmitting(true);
+
+    const thunk =
+      mode === 'login'
+        ? loginThunk({ email: values.email, password: values.password })
+        : signupThunk({ email: values.email, password: values.password, role: values.role });
+
+    dispatch(thunk)
+      .unwrap()
+      .then(() => {
+        navigate('/invoices', { replace: true });
+      })
+      .catch((err: unknown) => {
+        const message =
+          typeof err === 'string'
+            ? err
+            : (err as { message?: string })?.message ?? 'Something went wrong. Please try again.';
+        setApiError(message);
+        setIsSubmitting(false);
+      });
+  };
+
+  const handleToggleMode = () => {
+    setApiError(null);
+    dispatch(clearError());
+    onToggleMode();
+  };
 
   const isLogin = mode === 'login';
 
   return (
     <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
       <Box display="flex" flexDirection="column" gap={2.5}>
-        {error && (
-          <Alert severity="error" onClose={() => dispatch(clearError())} sx={{ borderRadius: 2 }}>
-            {error}
+        {apiError && (
+          <Alert
+            severity="error"
+            onClose={() => setApiError(null)}
+            sx={{ borderRadius: 2 }}
+          >
+            {apiError}
           </Alert>
         )}
 
@@ -153,7 +178,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ mode, onToggleMode }) => {
           variant="contained"
           fullWidth
           size="large"
-          disabled={isLoading}
+          disabled={isSubmitting}
           sx={{
             py: 1.5,
             mt: 0.5,
@@ -161,9 +186,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ mode, onToggleMode }) => {
             '&:hover': { backgroundColor: '#16213e' },
             fontSize: '0.95rem',
           }}
-          startIcon={isLoading ? <CircularProgress size={18} color="inherit" /> : null}
+          startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : null}
         >
-          {isLoading ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}
+          {isSubmitting ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}
         </Button>
 
         <Typography variant="body2" textAlign="center" color="text.secondary">
@@ -171,7 +196,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ mode, onToggleMode }) => {
           <Link
             component="button"
             type="button"
-            onClick={onToggleMode}
+            onClick={handleToggleMode}
             fontWeight={600}
             underline="hover"
             sx={{ color: '#e94560' }}

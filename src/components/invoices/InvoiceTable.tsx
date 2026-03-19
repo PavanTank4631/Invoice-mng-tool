@@ -14,8 +14,8 @@ import {
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import type { Invoice } from '../../types';
-import type { Permission } from '../../types';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import type { Invoice, Permission } from '../../types';
 import StatusChip from '../common/StatusChip';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import EmptyState from '../common/EmptyState';
@@ -24,6 +24,7 @@ interface InvoiceTableProps {
   invoices: Invoice[];
   isLoading: boolean;
   permissions: Permission;
+  onView: (invoice: Invoice) => void;
   onEdit: (invoice: Invoice) => void;
   onDelete: (invoice: Invoice) => void;
 }
@@ -34,6 +35,7 @@ const InvoiceTable: React.FC<InvoiceTableProps> = ({
   invoices,
   isLoading,
   permissions,
+  onView,
   onEdit,
   onDelete,
 }) => {
@@ -51,9 +53,7 @@ const InvoiceTable: React.FC<InvoiceTableProps> = ({
             <TableCell>Amount</TableCell>
             <TableCell>Status</TableCell>
             <TableCell>Created</TableCell>
-            {(permissions.canUpdate || permissions.canDelete) && (
-              <TableCell align="right">Actions</TableCell>
-            )}
+            <TableCell align="right">Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -69,7 +69,11 @@ const InvoiceTable: React.FC<InvoiceTableProps> = ({
                 </TableRow>
               ))
             : invoices.map((invoice) => (
-                <TableRow key={invoice.id}>
+                <TableRow
+                  key={invoice.id}
+                  sx={{ cursor: 'pointer' }}
+                  onClick={() => onView(invoice)}
+                >
                   <TableCell>
                     <Typography
                       variant="body2"
@@ -98,40 +102,55 @@ const InvoiceTable: React.FC<InvoiceTableProps> = ({
                       {formatDate(invoice.createdAt)}
                     </Typography>
                   </TableCell>
-                  {(permissions.canUpdate || permissions.canDelete) && (
-                    <TableCell align="right">
-                      <Box display="flex" justifyContent="flex-end" gap={0.5}>
-                        {permissions.canUpdate && (
-                          <Tooltip title="Edit invoice">
-                            <IconButton
-                              size="small"
-                              onClick={() => onEdit(invoice)}
-                              sx={{
-                                color: '#6b7280',
-                                '&:hover': { color: '#1a1a2e', backgroundColor: '#f3f4f6' },
-                              }}
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                        {permissions.canDelete && (
-                          <Tooltip title="Delete invoice">
-                            <IconButton
-                              size="small"
-                              onClick={() => onDelete(invoice)}
-                              sx={{
-                                color: '#6b7280',
-                                '&:hover': { color: '#ef4444', backgroundColor: '#fee2e2' },
-                              }}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                      </Box>
-                    </TableCell>
-                  )}
+                  <TableCell align="right">
+                    <Box
+                      display="flex"
+                      justifyContent="flex-end"
+                      gap={0.5}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Tooltip title="View details">
+                        <IconButton
+                          size="small"
+                          onClick={() => onView(invoice)}
+                          sx={{
+                            color: '#6b7280',
+                            '&:hover': { color: '#1a1a2e', backgroundColor: '#f3f4f6' },
+                          }}
+                        >
+                          <VisibilityIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      {permissions.canUpdate && (
+                        <Tooltip title="Edit invoice">
+                          <IconButton
+                            size="small"
+                            onClick={() => onEdit(invoice)}
+                            sx={{
+                              color: '#6b7280',
+                              '&:hover': { color: '#1a1a2e', backgroundColor: '#f3f4f6' },
+                            }}
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {permissions.canDelete && (
+                        <Tooltip title="Delete invoice">
+                          <IconButton
+                            size="small"
+                            onClick={() => onDelete(invoice)}
+                            sx={{
+                              color: '#6b7280',
+                              '&:hover': { color: '#ef4444', backgroundColor: '#fee2e2' },
+                            }}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </Box>
+                  </TableCell>
                 </TableRow>
               ))}
         </TableBody>

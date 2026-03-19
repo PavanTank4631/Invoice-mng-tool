@@ -15,6 +15,7 @@ import usePermissions from '../hooks/usePermissions';
 import InvoiceTable from '../components/invoices/InvoiceTable';
 import InvoiceFilters from '../components/invoices/InvoiceFilters';
 import InvoiceFormDialog from '../components/invoices/InvoiceFormDialog';
+import InvoiceDetailDialog from '../components/invoices/InvoiceDetailDialog';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import type { Invoice, CreateInvoicePayload, UpdateInvoicePayload, InvoiceStatus } from '../types';
 
@@ -34,6 +35,7 @@ const InvoicesPage: React.FC = () => {
   } = useInvoices();
 
   const [formOpen, setFormOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [formLoading, setFormLoading] = useState(false);
@@ -47,6 +49,11 @@ const InvoicesPage: React.FC = () => {
     setSelectedInvoice(null);
     setFormError(null);
     setFormOpen(true);
+  }, []);
+
+  const handleOpenView = useCallback((invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    setDetailOpen(true);
   }, []);
 
   const handleOpenEdit = useCallback((invoice: Invoice) => {
@@ -165,6 +172,7 @@ const InvoicesPage: React.FC = () => {
             invoices={items}
             isLoading={isLoading}
             permissions={permissions}
+            onView={handleOpenView}
             onEdit={handleOpenEdit}
             onDelete={handleOpenDelete}
           />
@@ -199,6 +207,13 @@ const InvoicesPage: React.FC = () => {
           </Box>
         )}
       </Card>
+
+      {/* Detail dialog */}
+      <InvoiceDetailDialog
+        open={detailOpen}
+        invoice={selectedInvoice}
+        onClose={() => setDetailOpen(false)}
+      />
 
       {/* Create / Edit dialog */}
       <InvoiceFormDialog

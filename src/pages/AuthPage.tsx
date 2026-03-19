@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import AuthForm from '../components/auth/AuthForm';
 import { useAppSelector } from '../hooks/useRedux';
 
 const AuthPage: React.FC = () => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const { isAuthenticated } = useAppSelector((state) => state.auth);
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    if (isAuthenticated) navigate('/invoices');
-  }, [isAuthenticated, navigate]);
+  // If already authenticated (e.g. valid token in storage), redirect immediately
+  if (isAuthenticated) {
+    return <Navigate to="/invoices" replace />;
+  }
 
   return (
     <Box
@@ -77,7 +77,11 @@ const AuthPage: React.FC = () => {
             >
               <ReceiptLongIcon sx={{ color: '#fff', fontSize: 24 }} />
             </Box>
-            <Typography variant="h5" fontWeight={800} sx={{ color: '#fff', letterSpacing: '-0.03em' }}>
+            <Typography
+              variant="h5"
+              fontWeight={800}
+              sx={{ color: '#fff', letterSpacing: '-0.03em' }}
+            >
               InvoiceHub
             </Typography>
           </Box>
@@ -94,33 +98,9 @@ const AuthPage: React.FC = () => {
             teams.
           </Typography>
 
-          {/* Feature list */}
-          <Box mt={5} display="flex" flexDirection="column" gap={2}>
-            {[
-              'Role-based permissions (Admin, Accountant, Viewer)',
-              'Full CRUD invoice management',
-              'Status tracking: Draft → Sent → Paid',
-            ].map((feature) => (
-              <Box key={feature} display="flex" alignItems="center" gap={1.5}>
-                <Box
-                  sx={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    backgroundColor: '#e94560',
-                    flexShrink: 0,
-                  }}
-                />
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.65)' }}>
-                  {feature}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
         </Box>
       </Box>
 
-      {/* Right form panel */}
       <Box
         sx={{
           flex: 1,

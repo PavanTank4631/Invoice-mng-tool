@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import axios from 'axios';
 import * as authApi from '../api/auth';
 import type { AuthState, LoginPayload, SignupPayload, User } from '../types';
 
@@ -14,15 +15,41 @@ const initialState: AuthState = {
   error: null,
 };
 
-export const signupThunk = createAsyncThunk('auth/signup', async (payload: SignupPayload) => {
-  const data = await authApi.signup(payload);
-  return data;
-});
+export const signupThunk = createAsyncThunk(
+  'auth/signup',
+  async (payload: SignupPayload, { rejectWithValue }) => {
+    try {
+      return await authApi.signup(payload);
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        const message =
+          err.response?.data?.error ||
+          err.response?.data?.message ||
+          'Signup failed. Please try again.';
+        return rejectWithValue(message);
+      }
+      return rejectWithValue('Signup failed. Please try again.');
+    }
+  },
+);
 
-export const loginThunk = createAsyncThunk('auth/login', async (payload: LoginPayload) => {
-  const data = await authApi.login(payload);
-  return data;
-});
+export const loginThunk = createAsyncThunk(
+  'auth/login',
+  async (payload: LoginPayload, { rejectWithValue }) => {
+    try {
+      return await authApi.login(payload);
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        const message =
+          err.response?.data?.error ||
+          err.response?.data?.message ||
+          'Invalid email or password.';
+        return rejectWithValue(message);
+      }
+      return rejectWithValue('Invalid email or password.');
+    }
+  },
+);
 
 export const getMeThunk = createAsyncThunk('auth/getMe', async () => {
   const data = await authApi.getMe();
@@ -68,7 +95,8 @@ const authSlice = createSlice({
       })
       .addCase(signupThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error.message ?? 'Signup failed';
+        state.isAuthenticated = false;
+        state.error = (action.payload as string) ?? 'Signup failed. Please try again.';
       })
       .addCase(loginThunk.pending, (state) => {
         state.isLoading = true;
@@ -84,7 +112,8 @@ const authSlice = createSlice({
       })
       .addCase(loginThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error.message ?? 'Login failed. Please check your credentials.';
+        state.isAuthenticated = false;
+        state.error = (action.payload as string) ?? 'Invalid email or password.';
       })
       .addCase(getMeThunk.fulfilled, (state, action) => {
         state.user = action.payload;
